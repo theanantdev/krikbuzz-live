@@ -10,7 +10,10 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
     "db:up": "docker compose up -d postgres redis",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @krikbuzz/api db:generate",
+    "db:migrate": "pnpm --filter @krikbuzz/api db:migrate",
+    "db:studio": "pnpm --filter @krikbuzz/api db:studio"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,css,md}": [
