@@ -1,42 +1,36 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
 import {
+  IconUser,
   IconMail,
   IconLock,
-  IconUser,
-  IconEye,
-  IconEyeOff,
   IconArrowRight,
-  IconStack2,
+  IconLoader2,
+  IconAlertCircle,
 } from "@tabler/icons-react";
 import Image from "next/image";
-type AuthFormProps = {
+import AuthInput from "./auth-input";
+import { loginAction, registerAction } from "@/actions/auth";
+import type { AuthState } from "@krikbuzz/shared";
+
+interface AuthFormProps {
   mode: "login" | "register";
+}
+
+const initialState: AuthState = {
+  success: false,
+  message: "",
 };
 
 export default function AuthForm({ mode }: AuthFormProps) {
   const isRegister = mode === "register";
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-  });
-
-  const [message, setMessage] = useState("");
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    // Connect your authentication API here.
-    setMessage("Authentication API not connected.");
-  }
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500";
+  const [state, formAction, isPending] = useActionState(
+    isRegister ? registerAction : loginAction,
+    initialState,
+  );
 
   return (
     <main className="min-h-dvh bg-white p-4 dark:bg-slate-950 lg:grid lg:grid-cols-2 lg:gap-4">
@@ -79,138 +73,86 @@ export default function AuthForm({ mode }: AuthFormProps) {
           </Link>
         </header>
 
-        <div className="flex flex-1 items-center justify-center px-4 py-10">
-          <div className="w-full max-w-md">
+        <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-12 dark:bg-slate-950">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-10">
             <div className="mb-8">
               <div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
                 <IconLock size={28} stroke={1.8} />
               </div>
 
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-4xl">
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
                 {isRegister ? "Create your account" : "Welcome back."}
               </h1>
 
               <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                 {isRegister
-                  ? "Enter your details to get started."
-                  : "Enter your credentials to access your account."}
+                  ? "Join Krikbuzz and never miss a moment."
+                  : "Sign in to your Krikbuzz account."}
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            {state.message && !state.success && (
+              <div
+                role="alert"
+                className="mb-5 flex items-center gap-3 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-300"
+              >
+                <IconAlertCircle size={20} className="shrink-0" />
+                {state.message}
+              </div>
+            )}
+
+            <form action={formAction} className="space-y-5">
               {isRegister && (
-                <div>
-                  <label
-                    htmlFor="name"
-                    className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
-                  >
-                    Full name
-                  </label>
-
-                  <div className="relative">
-                    <IconUser
-                      size={20}
-                      stroke={1.8}
-                      className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
-                    />
-
-                    <input
-                      id="name"
-                      type="text"
-                      autoComplete="name"
-                      placeholder="John Doe"
-                      required
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
+                <AuthInput
+                  name="name"
+                  label="Full name"
+                  placeholder="John Doe"
+                  icon={IconUser}
+                  autoComplete="name"
+                  error={state.errors?.name}
+                  disabled={isPending}
+                />
               )}
 
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
-                >
-                  Email address
-                </label>
+              <AuthInput
+                name="email"
+                label="Email address"
+                type="email"
+                placeholder="you@example.com"
+                icon={IconMail}
+                autoComplete="email"
+                error={state.errors?.email}
+                disabled={isPending}
+              />
 
-                <div className="relative">
-                  <IconMail
-                    size={20}
-                    stroke={1.8}
-                    className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
-                  />
-
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    required
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="password"
-                  className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
-                >
-                  Password
-                </label>
-
-                <div className="relative">
-                  <IconLock
-                    size={20}
-                    stroke={1.8}
-                    className="absolute top-1/2 left-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
-                  />
-
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={isRegister ? "new-password" : "current-password"}
-                    placeholder="Enter your password"
-                    required
-                    minLength={isRegister ? 8 : undefined}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className={`${inputClass} pr-12!`}
-                  />
-
-                  <button
-                    type="button"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute top-1/2 right-4 -translate-y-1/2 cursor-pointer text-slate-400 transition hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200"
-                  >
-                    {showPassword ? (
-                      <IconEyeOff size={20} stroke={1.8} />
-                    ) : (
-                      <IconEye size={20} stroke={1.8} />
-                    )}
-                  </button>
-                </div>
-              </div>
+              <AuthInput
+                name="password"
+                label="Password"
+                type="password"
+                placeholder="Enter your password"
+                icon={IconLock}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                error={state.errors?.password}
+                disabled={isPending}
+              />
 
               <button
                 type="submit"
-                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-emerald-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-700 active:scale-[0.98] dark:bg-emerald-500 dark:hover:bg-emerald-400"
+                disabled={isPending}
+                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-emerald-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isRegister ? "Create account" : "Sign in"}
-                <IconArrowRight size={20} stroke={1.8} />
+                {isPending ? (
+                  <>
+                    <IconLoader2 size={20} className="animate-spin" />
+                    {isRegister ? "Creating account..." : "Signing in..."}
+                  </>
+                ) : (
+                  <>
+                    {isRegister ? "Create account" : "Sign in"}
+                    <IconArrowRight size={20} />
+                  </>
+                )}
               </button>
-
-              {message && (
-                <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
-                  {message}
-                </p>
-              )}
             </form>
 
             <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">

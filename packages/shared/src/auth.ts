@@ -33,6 +33,33 @@ export const apiErrorSchema = z.object({
   code: z.string(),
   message: z.string(),
 });
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  message: string;
+  data: {
+    user: User;
+    accessToken: string;
+    expiresIn: number;
+  };
+}
+
+export interface AuthState {
+  success: boolean;
+  message: string;
+  errors?: {
+    name?: string;
+    email?: string;
+    password?: string;
+  };
+}
 export type PublicUser = z.infer<typeof publicUserSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
