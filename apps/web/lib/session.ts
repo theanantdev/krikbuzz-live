@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { SESSION } from "@/lib/api.server";
+import { SESSION } from "@/lib/api-config";
 
 export async function createSession(accessToken: string, expiresIn: number) {
   const cookieStore = await cookies();

@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-
-export const SESSION = "krikbuzz_session";
+import { getApiBaseUrl, SESSION } from "@/lib/api-config";
 
 export class ApiFailure extends Error {
   constructor(
@@ -19,10 +18,6 @@ export async function api<T>(path: string, options: RequestInit = {}, auth = tru
     throw new ApiFailure(401, "Sign in to continue.");
   }
 
-  const base = (process.env.API_BASE_URL ?? "http://localhost:8080")
-    .replace(/\/+$/, "")
-    .replace(/\/api$/, "");
-
   const headers = new Headers(options.headers);
 
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -34,7 +29,7 @@ export async function api<T>(path: string, options: RequestInit = {}, auth = tru
   }
 
   try {
-    const response = await fetch(`${base}/api${path}`, {
+    const response = await fetch(`${getApiBaseUrl()}/api${path}`, {
       ...options,
       headers,
       cache: "no-store",
