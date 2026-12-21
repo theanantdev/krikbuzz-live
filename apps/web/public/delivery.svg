@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 400">
+<defs>
+<radialGradient id="red" cx=".32" cy=".21" r=".82"><stop stop-color="#ffb896"/><stop offset=".17" stop-color="#ff6959"/><stop offset=".47" stop-color="#e72246"/><stop offset=".74" stop-color="#a30636"/><stop offset=".94" stop-color="#420e35"/><stop offset="1" stop-color="#ba3161"/></radialGradient>
+<linearGradient id="trail"><stop stop-color="#7755fd" stop-opacity="0"/><stop offset="1" stop-color="#b8aaff"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/></filter>
+<clipPath id="leather"><circle r="131"/></clipPath>
+<path id="stitch" d="M-135 0Q0 115 135 0"/>
+</defs>
+<g transform="rotate(-26 438 195)">
+<path fill="url(#trail)" opacity="0.2" d="M-105 47h460v18Z"/>
+<path fill="url(#trail)" opacity="0.36" d="M-34 59h460v2Z"/>
+<path fill="url(#trail)" opacity="0.52" d="M37 71h460v2Z"/>
+<path fill="url(#trail)" opacity="0.6799999999999999" d="M108 83h460v2Z"/>
+<path fill="url(#trail)" opacity="0.2" d="M179 95h460v2Z"/>
+<path fill="url(#trail)" opacity="0.36" d="M-35 107h460v18Z"/>
+<path fill="url(#trail)" opacity="0.52" d="M36 119h460v2Z"/>
+<path fill="url(#trail)" opacity="0.6799999999999999" d="M107 131h460v2Z"/>
+<path fill="url(#trail)" opacity="0.2" d="M178 143h460v2Z"/>
+<path fill="url(#trail)" opacity="0.36" d="M-36 155h460v2Z"/>
+<path fill="url(#trail)" opacity="0.52" d="M35 167h460v18Z"/>
+<path fill="url(#trail)" opacity="0.6799999999999999" d="M106 179h460v2Z"/>
+<path fill="url(#trail)" opacity="0.2" d="M177 191h460v2Z"/>
+<path fill="url(#trail)" opacity="0.36" d="M-37 203h460v2Z"/>
+<path fill="url(#trail)" opacity="0.52" d="M34 215h460v2Z"/>
+<path fill="url(#trail)" opacity="0.6799999999999999" d="M105 227h460v18Z"/>
+<path fill="url(#trail)" opacity="0.2" d="M176 239h460v2Z"/>
+<path fill="url(#trail)" opacity="0.36" d="M-38 251h460v2Z"/>
+<path fill="url(#trail)" opacity="0.52" d="M33 263h460v2Z"/>
+<path fill="url(#trail)" opacity="0.6799999999999999" d="M104 275h460v2Z"/>
+<path fill="url(#trail)" opacity="0.2" d="M175 287h460v18Z"/>
+<path fill="url(#trail)" opacity="0.36" d="M-39 299h460v2Z"/>
+<path fill="url(#trail)" opacity="0.52" d="M32 311h460v2Z"/>
+<path fill="url(#trail)" opacity="0.6799999999999999" d="M103 323h460v2Z"/>
+<path fill="url(#trail)" opacity="0.2" d="M174 335h460v2Z"/>
+<ellipse cx="435" cy="195" rx="310" ry="163" fill="none" stroke="#c1b4ff" stroke-dasharray="2 8"/>
+<ellipse cx="435" cy="195" rx="372" ry="177" fill="none" stroke="#ccc1ff" opacity=".32"/>
+</g>
+<g transform="translate(435 193)">
+<circle r="131" fill="url(#red)"/>
+<g clip-path="url(#leather)" transform="rotate(-52)">
+<rect x="-132" y="-132" width="264" height="264" filter="url(#grain)" opacity=".23" style="mix-blend-mode:overlay"/>
+<use href="#stitch" fill="none" stroke="#6b0827" stroke-width="6"/>
+<use href="#stitch" fill="none" stroke="#fd8b75" stroke-width="2" y="2"/>
+<use href="#stitch" fill="none" y="-14" stroke="#6a1533" stroke-width="3" stroke-dasharray="6 3"/><use href="#stitch" fill="none" y="-15" stroke="#ffe8bc" stroke-width="2.2" stroke-dasharray="6 3"/>
+<use href="#stitch" fill="none" y="-9" stroke="#6a1533" stroke-width="3" stroke-dasharray="6 3"/><use href="#stitch" fill="none" y="-10" stroke="#ffe8bc" stroke-width="2.2" stroke-dasharray="6 3"/>
+<use href="#stitch" fill="none" y="-4" stroke="#6a1533" stroke-width="3" stroke-dasharray="6 3"/><use href="#stitch" fill="none" y="-5" stroke="#ffe8bc" stroke-width="2.2" stroke-dasharray="6 3"/>
+<use href="#stitch" fill="none" y="7" stroke="#6a1533" stroke-width="3" stroke-dasharray="6 3"/><use href="#stitch" fill="none" y="6" stroke="#ffe8bc" stroke-width="2.2" stroke-dasharray="6 3"/>
+<use href="#stitch" fill="none" y="12" stroke="#6a1533" stroke-width="3" stroke-dasharray="6 3"/><use href="#stitch" fill="none" y="11" stroke="#ffe8bc" stroke-width="2.2" stroke-dasharray="6 3"/>
+<use href="#stitch" fill="none" y="17" stroke="#6a1533" stroke-width="3" stroke-dasharray="6 3"/><use href="#stitch" fill="none" y="16" stroke="#ffe8bc" stroke-width="2.2" stroke-dasharray="6 3"/>
+</g>
+<circle r="130.5" stroke="#ffb0bd" stroke-opacity=".5" fill="none"/>
+</g>
+<path d="M172 379Q617 279 675 91" stroke="#d5ff5f" stroke-width="3" fill="none"/>
+<path d="M571 60h36m-18-18v36M256 191h20m-10-10v20" stroke="#fff" stroke-width="3"/>
+</svg>
