@@ -8,5 +8,8 @@ export const env = z
     DATABASE_URL: z.string().url(),
     REDIS_URL: z.string().url(),
     ALLOWED_ORIGINS: z.string().transform((val) => val.split(",")),
+    JWT_SECRET: z
+      .string()
+      .regex(/^(?:[a-fA-F0-9]{2}){32,}$/, "JWT_SECRET must be at least 64 hexadecimal characters"),
   })
   .parse(process.env);
