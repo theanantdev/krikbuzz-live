@@ -2,7 +2,7 @@
   "name": "@krikbuzz/api",
   "version": "1.0.0",
   "description": "",
-  "main": "index.ts",
+  "main": "src/index.ts",
   "scripts": {
     "dev": "nodemon",
     "build": "tsc",
@@ -16,7 +16,9 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
+    "drizzle-kit": "1.0.0-rc.6",
     "nodemon": "^3.1.14",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
@@ -24,7 +26,9 @@
   "dependencies": {
     "@krikbuzz/shared": "workspace:*",
     "dotenv": "^18.0.10",
+    "drizzle-orm": "1.0.0-rc.6",
     "express": "^5.3.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   }
 }

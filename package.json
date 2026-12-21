@@ -8,7 +8,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,css,md}": [
