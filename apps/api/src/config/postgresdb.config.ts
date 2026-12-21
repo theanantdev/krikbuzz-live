@@ -19,3 +19,8 @@ export async function connectDB() {
   await pool.query("SELECT 1");
   console.log("PostgreSQL connected successfully");
 }
+
+export async function disconnectDB() {
+  await pool.end();
+  console.log("PostgreSQL disconnected successfully");
+}

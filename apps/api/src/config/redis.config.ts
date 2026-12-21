@@ -3,6 +3,8 @@ import { env } from "./env.config";
 
 export const redisClient = createClient({
   url: env.REDIS_URL,
+  disableOfflineQueue: true,
+  socket: { connectTimeout: 5000 },
 });
 
 redisClient.on("error", (err) => console.error("Redis Client Error:", err));

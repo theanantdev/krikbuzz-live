@@ -1,10 +1,12 @@
 import { createServer } from "node:http";
 import { createApp } from "./app";
 import { env } from "./config/env.config";
-import { pool } from "./config/postgresdb.config";
+import { connectDB, disconnectDB } from "./config/postgresdb.config";
+import { connectRateLimiter } from "./middleware/rateLimit";
 async function main() {
-  await pool.query("select 1");
+  await connectDB();
   const server = createServer(createApp());
+  const closeLimiter = await connectRateLimiter();
   server.listen(env.PORT, "0.0.0.0", () => console.log(`API listening on port ${env.PORT}`));
   let stopping = false;
   async function shutdown() {
@@ -13,9 +15,9 @@ async function main() {
     const timeout = setTimeout(() => process.exit(1), 15000);
     timeout.unref();
     const httpClosed = new Promise<void>((resolve) => server.close(() => resolve()));
-
     await httpClosed;
-    await pool.end();
+    await disconnectDB();
+    await closeLimiter();
     clearTimeout(timeout);
   }
   process.once("SIGINT", () => void shutdown());
