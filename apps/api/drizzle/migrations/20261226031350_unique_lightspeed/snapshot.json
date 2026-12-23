@@ -1,0 +1,369 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "08e49ba9-9930-4a0d-ac0f-bb5a81c0b124",
+  "prevIds": ["7f5f06fc-8847-49a6-8919-3008546b7ae1"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "prediction_bucket"],
+      "writes": [
+        "s|enum|public.prediction_bucket",
+        "n|enum|public.prediction_bucket",
+        "e|enum|public.prediction_bucket",
+        "n|type|public.prediction_bucket"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "predictions"],
+      "writes": [
+        "s|tbl|public.predictions",
+        "n|tbl|public.predictions",
+        "e|tbl|public.predictions",
+        "n|rel|public.predictions",
+        "n|type|public.predictions",
+        "n|rel|public.predictions_pkey",
+        "n|rel|public.prediction_fan_over_uq"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.prediction_bucket"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "predictions", "prediction_match_over_idx"],
+      "writes": [
+        "s|idx|public.prediction_match_over_idx",
+        "n|idx|public.prediction_match_over_idx",
+        "e|idx|public.prediction_match_over_idx",
+        "n|rel|public.prediction_match_over_idx"
+      ],
+      "reads": [
+        "n|tbl|public.predictions",
+        "n|sch|public",
+        "n|col|public.predictions.match_id",
+        "n|col|public.predictions.cycle",
+        "n|col|public.predictions.innings",
+        "n|col|public.predictions.over_number"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "predictions"],
+      "writes": [
+        "s|fk|public.predictions.predictions_user_id_users_id_fkey",
+        "n|fk|public.predictions.predictions_user_id_users_id_fkey",
+        "e|fk|public.predictions.predictions_user_id_users_id_fkey",
+        "n|con|public.predictions.predictions_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.predictions",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.predictions.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "predictions"],
+      "writes": [
+        "s|fk|public.predictions.predictions_match_id_matches_id_fkey",
+        "n|fk|public.predictions.predictions_match_id_matches_id_fkey",
+        "e|fk|public.predictions.predictions_match_id_matches_id_fkey",
+        "n|con|public.predictions.predictions_match_id_matches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.predictions",
+        "n|sch|public",
+        "n|tbl|public.matches",
+        "n|sch|public",
+        "n|col|public.predictions.match_id",
+        "n|col|public.matches.id",
+        "e|uniqueness|public.matches.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "predictions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "prediction_bucket",
+        "values": ["0-5", "6-10", "11+"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "match_id",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "cycle",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "innings",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "over_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "bucket",
+        "type": "prediction_bucket",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "points",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "actual_runs",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "prediction_match_over_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "match_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "cycle",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "innings",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "over_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "predictions_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "predictions_match_id_matches_id_fkey",
+        "nameExplicit": false,
+        "columns": ["match_id"],
+        "schemaTo": "public",
+        "tableTo": "matches",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "predictions_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "predictions",
+        "name": "prediction_fan_over_uq",
+        "nameExplicit": true,
+        "columns": ["user_id", "match_id", "cycle", "innings", "over_number"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}
