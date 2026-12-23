@@ -4,6 +4,7 @@ import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env.config";
 import { healthRouter } from "./modules/health/health.route";
+import { matchRouter, teamsRouter } from "./modules/matches/match.route";
 import { errorResponse, sendError } from "./lib/response";
 import { authRouter } from "./modules/auth/auth.route";
 
@@ -32,9 +33,9 @@ export function createApp(): Express {
   );
   app.use("/healthz", healthRouter);
   app.use("/api/health", healthRouter);
-
   app.use("/api/auth", authRouter);
-
+  app.use("/api/teams", teamsRouter);
+  app.use("/api/matches", matchRouter);
   app.use((_req, res) => {
     sendError(res, 404, "NOT_FOUND", "Endpoint not found");
   });
