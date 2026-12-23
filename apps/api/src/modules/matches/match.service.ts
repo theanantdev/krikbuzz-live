@@ -273,8 +273,24 @@ export async function deliverBall(id: string, manual = false, explicitOutcome?: 
     } else if (!manual && (!match.nextBallAt || match.nextBallAt.getTime() > now)) {
       return null;
     }
-    const inning = await getInnings(tx, match);
+    let currentInnings = match.currentInnings;
+    let inning = await getInnings(tx, match);
     if (!inning) throw new Error("Live match has no innings");
+    // Recover live matches whose completed first innings was left current.
+    if (inning.state.complete && inning.number === 1) {
+      const chase = await newInnings(tx, match, 2, inning.bowlingTeamId, inning.state.runs + 1);
+      if (!chase) throw new Error("Unable to start second innings");
+      const [updated] = await tx
+        .update(matches)
+        .set({ currentInnings: 2, nextBallAt: new Date() })
+        .where(eq(matches.id, id))
+        .returning();
+      if (!updated) throw new Error("Unable to advance to second innings");
+      match = updated;
+      currentInnings = 2;
+      inning = chase;
+    }
+
     const outcome = explicitOutcome ?? match.pendingOutcome ?? randomOutcome(inning.state.freeHit);
     if (inning.state.freeHit && outcome === "wicket")
       throw conflict("Cannot bowl the striker out on a free hit");
@@ -287,7 +303,11 @@ export async function deliverBall(id: string, manual = false, explicitOutcome?: 
     );
     const seq = match.lastSeq + 1;
     let result: MatchResult | null = null;
-    let currentInnings = match.currentInnings;
+    if (next.state.complete && inning.number === 1) {
+      const chase = await newInnings(tx, match, 2, inning.bowlingTeamId, next.state.runs + 1);
+      if (!chase) throw new Error("Unable to start second innings");
+      currentInnings = 2;
+    }
     if (next.state.complete && inning.number === 2) {
       if (inning.target === null) throw new Error("Chase target missing");
       result = matchResultForChase(
