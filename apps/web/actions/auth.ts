@@ -3,12 +3,14 @@
 import { redirect } from "next/navigation";
 import { api, ApiFailure } from "@/lib/api.server";
 import { createSession, deleteSession } from "@/lib/session";
+import { getSafeRedirectPath } from "@/lib/redirect-path";
 import type { AuthResponse, AuthState } from "@krikbuzz/shared";
 
 async function authenticate(mode: "login" | "register", formData: FormData): Promise<AuthState> {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const returnTo = getSafeRedirectPath(String(formData.get("next") ?? "")) ?? "/";
 
   const errors: NonNullable<AuthState["errors"]> = {};
 
@@ -71,7 +73,7 @@ async function authenticate(mode: "login" | "register", formData: FormData): Pro
     };
   }
 
-  redirect("/");
+  redirect(returnTo);
 }
 
 export async function loginAction(

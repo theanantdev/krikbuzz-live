@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getApiBaseUrl, SESSION } from "@/lib/api-config";
+import { getSafeRedirectPath } from "@/lib/redirect-path";
 
 function getRole(value: unknown): string | undefined {
   if (
@@ -26,10 +27,25 @@ function unavailable() {
   );
 }
 
+function isAdminPath(pathname: string) {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+function signInRedirect(request: NextRequest) {
+  const returnTo = getSafeRedirectPath(`${request.nextUrl.pathname}${request.nextUrl.search}`);
+  const signInUrl = new URL("/signin", request.url);
+
+  if (returnTo) {
+    signInUrl.searchParams.set("next", returnTo);
+  }
+
+  return NextResponse.redirect(signInUrl);
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthPage = pathname === "/signin" || pathname === "/signup";
-  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminPage = isAdminPath(pathname);
 
   if (!isAuthPage && !isAdminPage) {
     return NextResponse.next();
@@ -38,9 +54,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION)?.value;
 
   if (!token) {
-    return isAdminPage
-      ? NextResponse.redirect(new URL("/signin", request.url))
-      : NextResponse.next();
+    return isAdminPage ? signInRedirect(request) : NextResponse.next();
   }
 
   let response: Response;
@@ -54,9 +68,7 @@ export async function proxy(request: NextRequest) {
     });
 
     if (response.status === 401) {
-      const nextResponse = isAdminPage
-        ? NextResponse.redirect(new URL("/signin", request.url))
-        : NextResponse.next();
+      const nextResponse = isAdminPage ? signInRedirect(request) : NextResponse.next();
       nextResponse.cookies.delete(SESSION);
       return nextResponse;
     }
@@ -75,16 +87,23 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAdminPage && role !== "admin") {
-    return NextResponse.json({ success: false, message: "Forbidden." }, { status: 403 });
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   if (isAuthPage) {
-    return NextResponse.redirect(new URL("/", request.url));
+    const returnTo = getSafeRedirectPath(request.nextUrl.searchParams.get("next")) ?? "/";
+    const target = new URL(returnTo, request.url);
+
+    if (isAdminPath(target.pathname) && role !== "admin") {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+
+    return NextResponse.redirect(target);
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/signin", "/signup", "/admin/:path*"],
+  matcher: ["/signin", "/signup", "/admin", "/admin/:path*"],
 };

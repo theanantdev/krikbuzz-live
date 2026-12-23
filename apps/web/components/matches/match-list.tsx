@@ -3,9 +3,10 @@ import MatchCard from "./match-card";
 
 interface MatchListProps {
   groups: MatchGroup[];
+  detailBasePath?: string;
 }
 
-export default function MatchList({ groups }: MatchListProps) {
+export default function MatchList({ groups, detailBasePath }: MatchListProps) {
   if (!groups.length) {
     return (
       <div className="py-20 text-center text-sm text-slate-500 dark:text-zinc-400">
@@ -24,7 +25,7 @@ export default function MatchList({ groups }: MatchListProps) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {group.matches.map((match) => (
-              <MatchCard key={match.id} match={match} />
+              <MatchCard key={match.id} match={match} detailBasePath={detailBasePath} />
             ))}
           </div>
         </section>

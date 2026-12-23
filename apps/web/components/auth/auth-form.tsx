@@ -17,6 +17,7 @@ import type { AuthState } from "@krikbuzz/shared";
 
 interface AuthFormProps {
   mode: "login" | "register";
+  redirectTo?: string;
 }
 
 const initialState: AuthState = {
@@ -24,8 +25,10 @@ const initialState: AuthState = {
   message: "",
 };
 
-export default function AuthForm({ mode }: AuthFormProps) {
+export default function AuthForm({ mode, redirectTo }: AuthFormProps) {
   const isRegister = mode === "register";
+  const authHref = (path: "/signin" | "/signup") =>
+    redirectTo ? `${path}?next=${encodeURIComponent(redirectTo)}` : path;
 
   const [state, formAction, isPending] = useActionState(
     isRegister ? registerAction : loginAction,
@@ -60,13 +63,16 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
       <section className="flex min-h-[calc(100dvh-32px)] flex-col">
         <header className="flex items-center justify-between p-4 lg:justify-end">
-          <Link href="/signin" className="flex items-center gap-2 text-xl font-bold lg:hidden">
+          <Link
+            href={authHref("/signin")}
+            className="flex items-center gap-2 text-xl font-bold lg:hidden"
+          >
             <Image src="/icon.svg" alt="Forma Logo" width={32} height={32} className="h-8 w-8" />
             Krikbuzz.
           </Link>
 
           <Link
-            href={isRegister ? "/signin" : "/signup"}
+            href={authHref(isRegister ? "/signin" : "/signup")}
             className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {isRegister ? "Sign in" : "Create account"}
@@ -102,6 +108,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             )}
 
             <form action={formAction} className="space-y-5">
+              <input type="hidden" name="next" value={redirectTo ?? ""} />
               {isRegister && (
                 <AuthInput
                   name="name"
@@ -158,7 +165,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
               <Link
-                href={isRegister ? "/signin" : "/signup"}
+                href={authHref(isRegister ? "/signin" : "/signup")}
                 className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
               >
                 {isRegister ? "Sign in" : "Sign up"}

@@ -1,18 +1,22 @@
 import type { Match } from "@krikbuzz/shared";
 import { IconClock, IconMapPin, IconCloudRain } from "@tabler/icons-react";
-
+import Link from "next/link";
 interface MatchCardProps {
   match: Match;
+  detailBasePath?: string | null;
 }
 
-export default function MatchCard({ match }: MatchCardProps) {
+export default function MatchCard({ match, detailBasePath }: MatchCardProps) {
   const isLive = match.status === "live";
   const isUpcoming = match.status === "upcoming";
   const isCompleted = match.status === "completed";
   const isDelayed = match.status === "delayed";
-
-  return (
-    <article className="flex h-full min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700">
+  const className =
+    "flex h-full min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700";
+  const href =
+    detailBasePath === null ? null : `${detailBasePath ?? ""}/${encodeURIComponent(match.id)}`;
+  const content = (
+    <>
       <div className="mb-4 flex items-start justify-between gap-3">
         <p className="text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
           {match.format}
@@ -154,6 +158,14 @@ export default function MatchCard({ match }: MatchCardProps) {
           )}
         </div>
       </div>
-    </article>
+    </>
+  );
+
+  return href ? (
+    <Link href={href} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <article className={className}>{content}</article>
   );
 }
