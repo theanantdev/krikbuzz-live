@@ -1,18 +1,28 @@
 import { Suspense } from "react";
 import MatchList from "@/components/matches/match-list";
 import MatchRefresh from "@/components/matches/match-refresh";
+import ScheduleMatchForm from "@/components/admin/schedule-match-form";
 import { mapApiMatches, type MatchesResponse } from "@/actions/matches";
 import { api } from "@/lib/api.server";
 import { groupMatches } from "@/lib/group-matches";
+import type { TeamOption } from "@/lib/admin-match-types";
 
 async function MatchesData() {
-  const { matches: records } = await api<MatchesResponse>("/matches", {}, false);
+  const [matchesResponse, teamsResponse] = await Promise.all([
+    api<MatchesResponse>("/matches"),
+    api<{ teams: Array<TeamOption & { players: unknown[] }> }>("/teams"),
+  ]);
+  const records = matchesResponse.matches;
   const sortedGroups = groupMatches(mapApiMatches(records));
+  const teams = teamsResponse.teams.map(({ id, name }) => ({ id, name }));
 
   return (
-    <MatchRefresh>
-      <MatchList groups={sortedGroups} detailBasePath="/admin" />
-    </MatchRefresh>
+    <div className="space-y-5 sm:space-y-6">
+      <ScheduleMatchForm teams={teams} />
+      <MatchRefresh>
+        <MatchList groups={sortedGroups} detailBasePath="/admin" />
+      </MatchRefresh>
+    </div>
   );
 }
 
