@@ -4,12 +4,14 @@ import { env } from "./config/env.config";
 import { connectDB, disconnectDB } from "./config/postgresdb.config";
 import { connectRateLimiter } from "./middleware/rateLimit";
 import { startMatchScheduler } from "./modules/matches/match.scheduler";
-import { attachMatchWebSocket } from "./modules/ws/ws.server";
+import { startRealtime } from "./modules/ws/realtime";
 async function main() {
   await connectDB();
   const server = createServer(createApp());
-  const closeWebSocket = attachMatchWebSocket(server);
   const closeLimiter = await connectRateLimiter();
+  const closeRealtime = await startRealtime(server, {
+    allowedOrigins: env.ALLOWED_ORIGINS,
+  });
   const closeScheduler: () => Promise<void> = await startMatchScheduler();
 
   server.listen(env.PORT, "0.0.0.0", () => console.log(`API listening on port ${env.PORT}`));
@@ -20,7 +22,8 @@ async function main() {
     const timeout = setTimeout(() => process.exit(1), 15000);
     timeout.unref();
     const httpClosed = new Promise<void>((resolve) => server.close(() => resolve()));
-    await Promise.allSettled([closeScheduler(), closeWebSocket()]);
+    await Promise.allSettled([closeScheduler(), closeRealtime()]);
+
     await httpClosed;
     await disconnectDB();
     await closeLimiter();
