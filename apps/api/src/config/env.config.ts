@@ -11,5 +11,8 @@ export const env = z
     JWT_SECRET: z
       .string()
       .regex(/^(?:[a-fA-F0-9]{2}){32,}$/, "JWT_SECRET must be at least 64 hexadecimal characters"),
+    LLM_API_KEY: z.string().optional(),
+    LLM_BASE_URL: z.string().url(),
+    LLM_MODEL: z.string().optional(),
   })
   .parse(process.env);

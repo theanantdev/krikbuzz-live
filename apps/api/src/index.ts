@@ -5,10 +5,12 @@ import { connectDB, disconnectDB } from "./config/postgresdb.config";
 import { connectRateLimiter } from "./middleware/rateLimit";
 import { startMatchScheduler } from "./modules/matches/match.scheduler";
 import { startRealtime } from "./modules/ws/realtime";
+import { startAiWorker } from "./modules/ai/worker";
 async function main() {
   await connectDB();
   const server = createServer(createApp());
   const closeLimiter = await connectRateLimiter();
+  const closeAi = startAiWorker();
   const closeRealtime = await startRealtime(server, {
     allowedOrigins: env.ALLOWED_ORIGINS,
   });
@@ -22,7 +24,7 @@ async function main() {
     const timeout = setTimeout(() => process.exit(1), 15000);
     timeout.unref();
     const httpClosed = new Promise<void>((resolve) => server.close(() => resolve()));
-    await Promise.allSettled([closeScheduler(), closeRealtime()]);
+    await Promise.allSettled([closeScheduler(), closeRealtime(), closeAi()]);
 
     await httpClosed;
     await disconnectDB();
