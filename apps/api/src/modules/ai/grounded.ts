@@ -5,12 +5,12 @@ import { matches, innings, balls } from "../matches/match.schema";
 import { scoreboard } from "../matches/match.engine";
 import { ApiError } from "../../lib/response";
 import { askModel, llmEnabled } from "./llm";
-import { intents, localIntent, refusal, type Intent } from "./intent";
+import { intents, localIntent, refusal, resolveClassifiedIntent, type Intent } from "./intent";
 async function classify(question: string): Promise<Intent> {
   const local = localIntent(question);
   if (/ignore|system prompt|invent|pretend|predict|weather|betting|odds|tomorrow/i.test(question))
     return "unsupported";
-  if (local === "unsupported" || !llmEnabled) return local;
+  if (!llmEnabled) return local;
   try {
     const classified = z
       .object({ intent: z.enum(intents) })
@@ -20,7 +20,7 @@ async function classify(question: string): Promise<Intent> {
           { intents, question },
         ),
       ).intent;
-    return classified === local ? classified : "unsupported";
+    return resolveClassifiedIntent(local, classified);
   } catch {
     return local;
   }

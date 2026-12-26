@@ -17,6 +17,12 @@ export const chatMessageSchema = z.object({
   createdAt: z.string(),
 });
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
+export interface MatchSummary {
+  cycle: number;
+  innings: number;
+  highlights: string[];
+  source: "llm" | "fallback";
+}
 export const auxEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("leaderboard"),

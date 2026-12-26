@@ -15,7 +15,7 @@ import { listChat, postChat } from "../chat/chat.service";
 import { leaderboard, myPredictions, placePrediction } from "../predictions/prediction.service";
 import { summaries } from "../ai/ai.schema";
 import { db } from "../../config/postgresdb.config";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { publishAux } from "../ws/aux-events";
 import {
   controlMatch,
@@ -135,11 +135,19 @@ matchRouter.get(
   "/:id/summaries",
   endpoint(async (req, res) => {
     const matchId = id(req.params.id);
-    await getMatch(matchId);
+    const match = await getMatch(matchId);
+    const cycle = parse(ballCycleSchema, req.query.cycle);
     const rows = await db
       .select()
       .from(summaries)
-      .where(eq(summaries.matchId, matchId))
+      .where(
+        cycle
+          ? and(
+              eq(summaries.matchId, matchId),
+              eq(summaries.cycle, cycle === "current" ? match.cycle : cycle),
+            )
+          : eq(summaries.matchId, matchId),
+      )
       .orderBy(asc(summaries.cycle), asc(summaries.innings));
     res.json({ summaries: rows });
   }),

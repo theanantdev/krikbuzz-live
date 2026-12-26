@@ -14,6 +14,10 @@ export const intents = [
 export type Intent = (typeof intents)[number];
 export const refusal =
   "I can only answer using the stored data from this match. That information is not available.";
+export function resolveClassifiedIntent(local: Intent, classified: Intent): Intent {
+  return local === "unsupported" || classified === local ? classified : "unsupported";
+}
+
 export function localIntent(question: string): Intent {
   const q = question
     .toLowerCase()

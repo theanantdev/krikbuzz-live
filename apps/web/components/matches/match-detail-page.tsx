@@ -5,7 +5,7 @@ import MatchChatPanel from "@/components/matches/match-chat-panel";
 import { mapApiMatches, type MatchesResponse } from "@/actions/matches";
 import { ApiFailure, api } from "@/lib/api.server";
 import { getApiWebSocketUrl } from "@/lib/api-config";
-import type { ChatMessage, LiveBall } from "@krikbuzz/shared";
+import type { ChatMessage, LiveBall, MatchSummary } from "@krikbuzz/shared";
 import type { ScorecardInnings } from "@/lib/scorecard";
 
 type MatchDetailResponse = {
@@ -21,6 +21,7 @@ async function MatchData({ params }: MatchDetailPageProps) {
   let response: MatchDetailResponse;
   let messages: ChatMessage[];
   let deliveries: LiveBall[];
+  let summaries: MatchSummary[];
 
   try {
     const [matchResponse, chatResponse] = await Promise.all([
@@ -29,12 +30,20 @@ async function MatchData({ params }: MatchDetailPageProps) {
     ]);
     response = matchResponse;
     messages = chatResponse.messages;
-    const ballsResponse = await api<{ balls: LiveBall[] }>(
-      `/matches/${encodeURIComponent(matchId)}/balls?since=0&cycle=${response.match.cycle}`,
-      {},
-      false,
-    );
+    const [ballsResponse, summariesResponse] = await Promise.all([
+      api<{ balls: LiveBall[] }>(
+        `/matches/${encodeURIComponent(matchId)}/balls?since=0&cycle=${response.match.cycle}`,
+        {},
+        false,
+      ),
+      api<{ summaries: MatchSummary[] }>(
+        `/matches/${encodeURIComponent(matchId)}/summaries?cycle=${response.match.cycle}`,
+        {},
+        false,
+      ),
+    ]);
     deliveries = ballsResponse.balls;
+    summaries = summariesResponse.summaries;
   } catch (error) {
     if (error instanceof ApiFailure && (error.status === 404 || error.status === 422)) {
       notFound();
@@ -62,15 +71,18 @@ async function MatchData({ params }: MatchDetailPageProps) {
     <main className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
       <section className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-5 px-4 pb-[320px] pt-3 sm:px-6 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:gap-6 lg:pb-8">
         <LiveMatchCard
+          key={matchId}
           initialMatch={match}
           stream={stream}
           websocketUrl={getApiWebSocketUrl()}
           initialInnings={response.match.innings}
           initialDeliveries={deliveries}
+          initialSummaries={summaries}
           teamNames={teamNames}
           matchStatus={response.match.status}
         />
         <MatchChatPanel
+          key={matchId}
           matchId={matchId}
           since={response.match.lastSeq}
           websocketUrl={getApiWebSocketUrl()}

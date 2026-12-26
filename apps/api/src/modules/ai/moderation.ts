@@ -6,7 +6,8 @@ import { isObviouslyAbusive } from "./abuse";
 export async function moderate(text: string) {
   if (isObviouslyAbusive(text))
     throw new ApiError(422, "CHAT_MODERATED", "Keep the chat respectful");
-  if (!llmEnabled) return;
+  if (!llmEnabled)
+    throw new ApiError(503, "MODERATION_UNAVAILABLE", "Chat moderation is not configured");
   try {
     const verdict = z
       .object({ allow: z.boolean() })

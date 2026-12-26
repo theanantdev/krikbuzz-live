@@ -4,7 +4,8 @@ Base local URL: http://localhost:8080/api.
 Protected routes take `Authorization: Bearer <token>`.
 JSON errors: `{"success":false,"code":"...","message":"..."}`.
 422 invalid input/moderated chat; 429 rate limit; 401 invalid token; 403 role;
-409 prediction lock/duplicate or conflicting match transition.
+409 prediction lock/duplicate or conflicting match transition; 503 when chat
+moderation is unavailable.
 
 | Method | Endpoint                    | Access    | Body / response                                     |
 | ------ | --------------------------- | --------- | --------------------------------------------------- |
@@ -25,10 +26,15 @@ JSON errors: `{"success":false,"code":"...","message":"..."}`.
 | GET    | /matches/:id/chat           | Public    | {messages}                                          |
 | POST   | /matches/:id/chat           | Fan/admin | {text} → {message}, 201                             |
 | POST   | /matches/:id/ask            | Public    | {question} → {answer}                               |
-| GET    | /matches/:id/summaries      | Public    | {summaries}                                         |
+| GET    | /matches/:id/summaries      | Public    | {summaries}; optional cycle=N or cycle=current      |
 
 The balls endpoint accepts optional `cycle=<number>` or `cycle=current` to
 limit results to one cycle.
+The summaries endpoint accepts the same cycle filter. Configure `LLM_API_KEY`
+and `LLM_BASE_URL` to enable model-based Q&A intent classification, chat
+moderation, commentary selection, and innings-highlight selection. If
+moderation cannot run, chat messages are not accepted. Ask-the-match answers
+use stored match statistics and refuse unsupported questions.
 
 Signup password length 15–128, normalized email, name 2–100. Login accepts
 passwords up to 128 characters so existing accounts remain usable.

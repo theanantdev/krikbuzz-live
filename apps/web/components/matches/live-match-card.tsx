@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import type { AuxEvent, LiveBall, LiveScoreboard, Match } from "@krikbuzz/shared";
+import type { AuxEvent, LiveBall, LiveScoreboard, Match, MatchSummary } from "@krikbuzz/shared";
 import type { MatchStreamInfo } from "@/lib/live-match";
 import { applyLiveBall, applyMatchStatus } from "@/lib/live-match";
 import LiveBallStrip from "./live-ball-strip";
+import MatchAiPanel from "./match-ai-panel";
 import MatchScorecard from "./match-scorecard";
 import type { ScorecardInnings } from "@/lib/scorecard";
 import { useMatchEvents } from "@/lib/use-match-events";
@@ -16,6 +17,7 @@ interface Props {
   websocketUrl: string;
   initialInnings: ScorecardInnings[];
   initialDeliveries: LiveBall[];
+  initialSummaries: MatchSummary[];
   teamNames: Record<string, string>;
   matchStatus: "scheduled" | "live" | "paused" | "completed" | "abandoned";
 }
@@ -57,6 +59,7 @@ export default function LiveMatchCard({
   websocketUrl,
   initialInnings,
   initialDeliveries,
+  initialSummaries,
   teamNames: initialTeamNames,
   matchStatus,
 }: Props) {
@@ -66,6 +69,7 @@ export default function LiveMatchCard({
   const streamRef = useRef(stream);
   const [innings, setInnings] = useState(initialInnings);
   const [deliveries, setDeliveries] = useState(initialDeliveries);
+  const [summaries, setSummaries] = useState(initialSummaries);
   const [teamNames, setTeamNames] = useState(initialTeamNames);
   const [status, setStatus] = useState(matchStatus);
   const [selectedInnings, setSelectedInnings] = useState(initialMatch.currentInnings ?? 1);
@@ -162,6 +166,7 @@ export default function LiveMatchCard({
         const number = event.currentInnings ?? 1;
         setInnings([emptyInnings(streamRef.current, number, null)]);
         setDeliveries([]);
+        setSummaries([]);
         setSelectedInnings(number);
       }
     } else if (event.type === "commentary") {
@@ -177,6 +182,13 @@ export default function LiveMatchCard({
         if (pendingCommentary.current.size > 50)
           pendingCommentary.current.delete(pendingCommentary.current.keys().next().value!);
       }
+    } else if (event.type === "summary" && event.cycle === streamRef.current.cycle) {
+      setSummaries((current) => [
+        ...current.filter(
+          (summary) => summary.cycle !== event.cycle || summary.innings !== event.innings,
+        ),
+        event,
+      ]);
     }
   }, []);
 
@@ -195,6 +207,7 @@ export default function LiveMatchCard({
           teamNames={teamNames}
         />
       </div>
+      <MatchAiPanel matchId={stream.matchId} summaries={summaries} />
       <MatchScorecard
         innings={innings}
         deliveries={deliveries}
