@@ -41,7 +41,7 @@ export default function LiveMatchList({
     [records],
   );
   const streamById = useMemo(
-    () => new Map(streams.map((stream) => [stream.matchId, stream])),
+    () => new Map(streams.map((stream) => [stream.matchId, { ...stream }])),
     [streams],
   );
 
@@ -49,11 +49,18 @@ export default function LiveMatchList({
     (ball: LiveBall) => {
       const stream = streamById.get(ball.matchId);
       if (!stream) return;
+      const streamAtDelivery = { ...stream };
+      if (ball.cycle !== stream.cycle) {
+        stream.cycle = ball.cycle;
+        if (ball.homeTeamId) stream.homeTeamId = ball.homeTeamId;
+        if (ball.awayTeamId) stream.awayTeamId = ball.awayTeamId;
+        if (ball.battingFirstTeamId) stream.battingFirstTeamId = ball.battingFirstTeamId;
+      }
       setGroups((current) =>
         current.map((group) => ({
           ...group,
           matches: group.matches.map((match) =>
-            match.id === ball.matchId ? applyLiveBall(match, stream, ball) : match,
+            match.id === ball.matchId ? applyLiveBall(match, streamAtDelivery, ball) : match,
           ),
         })),
       );
@@ -61,17 +68,29 @@ export default function LiveMatchList({
     [streamById],
   );
 
-  const onAux = useCallback((event: AuxEvent) => {
-    if (event.type !== "match-status") return;
-    setGroups((current) =>
-      current.map((group) => ({
-        ...group,
-        matches: group.matches.map((match) =>
-          match.id === event.matchId ? applyMatchStatus(match, event.status) : match,
-        ),
-      })),
-    );
-  }, []);
+  const onAux = useCallback(
+    (event: AuxEvent) => {
+      if (event.type !== "match-status") return;
+      const stream = streamById.get(event.matchId);
+      const cycleChanged =
+        stream !== undefined && event.cycle !== undefined && event.cycle !== stream.cycle;
+      if (stream) {
+        if (event.cycle !== undefined) stream.cycle = event.cycle;
+        if (event.homeTeamId) stream.homeTeamId = event.homeTeamId;
+        if (event.awayTeamId) stream.awayTeamId = event.awayTeamId;
+        if (event.battingFirstTeamId) stream.battingFirstTeamId = event.battingFirstTeamId;
+      }
+      setGroups((current) =>
+        current.map((group) => ({
+          ...group,
+          matches: group.matches.map((match) =>
+            match.id === event.matchId ? applyMatchStatus(match, event, cycleChanged) : match,
+          ),
+        })),
+      );
+    },
+    [streamById],
+  );
 
   useMatchEvents(streams, websocketUrl, onBall, onAux);
 

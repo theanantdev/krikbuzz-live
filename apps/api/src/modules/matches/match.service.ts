@@ -34,8 +34,23 @@ export class MatchError extends Error {
 }
 const conflict = (message: string) => new MatchError(409, "MATCH_CONFLICT", message);
 export const matchEvents = new EventEmitter();
-export function ballEvent(row: MatchBall) {
-  return { type: "ball" as const, ...row };
+export function ballEvent(
+  row: MatchBall,
+  match?: Pick<Match, "homeTeamId" | "awayTeamId" | "battingFirstTeamId">,
+) {
+  return {
+    type: "ball" as const,
+    ...row,
+    ...(match
+      ? {
+          homeTeamId: match.homeTeamId,
+          awayTeamId: match.awayTeamId,
+          battingFirstTeamId: match.battingFirstTeamId,
+          homeTeam: { id: match.homeTeamId, name: getTeam(match.homeTeamId).name },
+          awayTeam: { id: match.awayTeamId, name: getTeam(match.awayTeamId).name },
+        }
+      : {}),
+  };
 }
 
 function battingFirst(a: string, b: string) {
@@ -201,16 +216,33 @@ export async function getMatch(id: string) {
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
 }
-export async function getBalls(id: string, since: number) {
-  const [match] = await db.select({ id: matches.id }).from(matches).where(eq(matches.id, id));
+export async function getBalls(id: string, since: number, cycleFilter?: "current" | number) {
+  const [match] = await db
+    .select({
+      id: matches.id,
+      cycle: matches.cycle,
+      homeTeamId: matches.homeTeamId,
+      awayTeamId: matches.awayTeamId,
+      battingFirstTeamId: matches.battingFirstTeamId,
+    })
+    .from(matches)
+    .where(eq(matches.id, id));
   if (!match) throw new MatchError(404, "MATCH_NOT_FOUND", "Match not found");
   return (
     await db
       .select()
       .from(balls)
-      .where(and(eq(balls.matchId, id), gt(balls.seq, since)))
+      .where(
+        and(
+          eq(balls.matchId, id),
+          gt(balls.seq, since),
+          ...(cycleFilter
+            ? [eq(balls.cycle, cycleFilter === "current" ? match.cycle : cycleFilter)]
+            : []),
+        ),
+      )
       .orderBy(asc(balls.seq))
-  ).map(ballEvent);
+  ).map((row) => ballEvent(row, match));
 }
 
 async function startRound(tx: Tx, match: Match, reset: boolean) {
@@ -354,7 +386,7 @@ export async function deliverBall(id: string, manual = false, explicitOutcome?: 
         ballId: stored.id,
       });
 
-    await tx
+    const [updatedMatch] = await tx
       .update(matches)
       .set({
         lastSeq: seq,
@@ -364,16 +396,34 @@ export async function deliverBall(id: string, manual = false, explicitOutcome?: 
         result,
         nextBallAt: result && match.id !== DEMO ? null : later(match.ballDurationMs),
       })
-      .where(eq(matches.id, id));
-    const status: Match["status"] = result ? "completed" : "live";
-    return { row: stored, status, statusChanged: previousStatus !== status };
+      .where(eq(matches.id, id))
+      .returning();
+    if (!updatedMatch) throw new Error("Unable to update match");
+    return {
+      row: stored,
+      match: updatedMatch,
+      statusChanged: previousStatus !== updatedMatch.status,
+    };
   });
   const row = committed?.row;
-  if (committed?.statusChanged)
-    publishAux({ type: "match-status", matchId: id, status: committed.status });
+  if (committed?.statusChanged) {
+    const { match } = committed;
+    publishAux({
+      type: "match-status",
+      matchId: id,
+      status: match.status,
+      cycle: match.cycle,
+      currentInnings: match.currentInnings,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+      battingFirstTeamId: match.battingFirstTeamId,
+      homeTeam: { id: match.homeTeamId, name: getTeam(match.homeTeamId).name },
+      awayTeam: { id: match.awayTeamId, name: getTeam(match.awayTeamId).name },
+    });
+  }
   // Publication is AFTER commit. Persisted replay remains available if a subscriber fails.
   if (row) {
-    const event = ballEvent(row);
+    const event = ballEvent(row, committed.match);
     // Listeners must be nonblocking. Fan-out/Redis is connected in the next phase.
     for (const listener of matchEvents.rawListeners("ball")) {
       try {

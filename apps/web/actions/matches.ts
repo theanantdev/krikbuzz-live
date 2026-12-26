@@ -51,6 +51,10 @@ const teamFlags: Record<string, string> = {
   WI: "🌴",
 };
 
+export function teamFlagFor(teamId: string) {
+  return teamFlags[teamId] ?? "";
+}
+
 const statusMap = {
   scheduled: "upcoming",
   live: "live",
@@ -78,7 +82,7 @@ function displayTeam(
 
   return {
     name: team.name,
-    flag: teamFlags[team.id] ?? "",
+    flag: teamFlagFor(team.id),
     score: isCurrentBattingTeam
       ? `${record.scoreboard.runs}/${record.scoreboard.wickets}`
       : previousInningsScore,

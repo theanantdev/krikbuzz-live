@@ -27,6 +27,9 @@ JSON errors: `{"success":false,"code":"...","message":"..."}`.
 | POST   | /matches/:id/ask            | Public    | {question} → {answer}                               |
 | GET    | /matches/:id/summaries      | Public    | {summaries}                                         |
 
+The balls endpoint accepts optional `cycle=<number>` or `cycle=current` to
+limit results to one cycle.
+
 Signup password length 15–128, normalized email, name 2–100. Login accepts
 passwords up to 128 characters so existing accounts remain usable.
 Signup always creates a fan. Promote a trusted account to admin through an
@@ -49,7 +52,8 @@ Browser deployments can set `NEXT_PUBLIC_API_BASE_URL` to the browser-reachable
 API origin; local development defaults to `http://localhost:8080`.
 Each ball JSON includes type "ball", seq, matchId, cycle, innings, over,
 ball, outcome, legal, wicket, runs, runsOffBat, extras, startsOver, endsOver,
-batter/bowler identifiers and names, scoreboard, commentary and createdAt.
+batter/bowler identifiers and names, scoreboard, commentary and createdAt. Ball
+events also include the home/away team identifiers and names for cycle recovery.
 No token is needed for public scores. For browser auxiliary events append
 events=1. Reconnect from the last applied seq, not the last seen seq before
 processing. With events=1 the hub additionally sends chat, commentary,

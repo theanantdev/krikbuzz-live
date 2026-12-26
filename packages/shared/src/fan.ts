@@ -34,6 +34,13 @@ export const auxEventSchema = z.discriminatedUnion("type", [
     type: z.literal("match-status"),
     matchId: z.string(),
     status: z.enum(["scheduled", "live", "paused", "completed", "abandoned"]),
+    cycle: z.number().int().positive().optional(),
+    currentInnings: z.number().int().positive().optional(),
+    homeTeamId: z.string().optional(),
+    awayTeamId: z.string().optional(),
+    battingFirstTeamId: z.string().optional(),
+    homeTeam: z.object({ id: z.string(), name: z.string() }).optional(),
+    awayTeam: z.object({ id: z.string(), name: z.string() }).optional(),
   }),
   z.object({ type: z.literal("chat"), matchId: z.string(), message: chatMessageSchema }),
   z.object({

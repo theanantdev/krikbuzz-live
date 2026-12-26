@@ -2,7 +2,13 @@ import { Router, type RequestHandler } from "express";
 import { requireAuth, requireAdmin } from "../../middleware/auth";
 import { sendError } from "../../lib/response";
 import { teams } from "../teams/team.catalog";
-import { controlSchema, scheduleSchema, simulateSchema, sinceSchema } from "./match.validation";
+import {
+  ballCycleSchema,
+  controlSchema,
+  scheduleSchema,
+  simulateSchema,
+  sinceSchema,
+} from "./match.validation";
 import { askSchema, chatSchema, predictionSchema, type PublicUser } from "@krikbuzz/shared";
 import { answerQuestion } from "../ai/grounded";
 import { listChat, postChat } from "../chat/chat.service";
@@ -66,7 +72,8 @@ matchRouter.get(
   "/:id/balls",
   endpoint(async (req, res) => {
     const since = parse(sinceSchema, req.query.since ?? "0");
-    res.json({ balls: await getBalls(id(req.params.id), since) });
+    const cycle = parse(ballCycleSchema, req.query.cycle);
+    res.json({ balls: await getBalls(id(req.params.id), since, cycle) });
   }),
 );
 matchRouter.get(
@@ -159,7 +166,18 @@ matchRouter.post(
   endpoint(async (req, res) => {
     const matchId = id(req.params.id);
     const match = await controlMatch(matchId, parse(controlSchema, req.body));
-    publishAux({ type: "match-status", matchId, status: match.status });
+    publishAux({
+      type: "match-status",
+      matchId,
+      status: match.status,
+      cycle: match.cycle,
+      currentInnings: match.currentInnings,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+      battingFirstTeamId: match.battingFirstTeamId,
+      homeTeam: { id: match.homeTeam.id, name: match.homeTeam.name },
+      awayTeam: { id: match.awayTeam.id, name: match.awayTeam.name },
+    });
     res.json({ success: true, message: "Match updated", data: match });
   }),
 );

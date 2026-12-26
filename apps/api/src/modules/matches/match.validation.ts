@@ -30,5 +30,15 @@ export const sinceSchema = z
   .regex(/^\d+$/)
   .transform(Number)
   .pipe(z.number().int().min(0).max(2147483647));
+export const ballCycleSchema = z
+  .union([
+    z.literal("current"),
+    z
+      .string()
+      .regex(/^[1-9]\d*$/)
+      .transform(Number)
+      .pipe(z.number().int().min(1).max(2147483647)),
+  ])
+  .optional();
 export type ScheduleInput = z.infer<typeof scheduleSchema>;
 export type ControlInput = z.infer<typeof controlSchema>;

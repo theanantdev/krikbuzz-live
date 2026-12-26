@@ -5,10 +5,11 @@ import MatchChatPanel from "@/components/matches/match-chat-panel";
 import { mapApiMatches, type MatchesResponse } from "@/actions/matches";
 import { ApiFailure, api } from "@/lib/api.server";
 import { getApiWebSocketUrl } from "@/lib/api-config";
-import type { ChatMessage } from "@krikbuzz/shared";
+import type { ChatMessage, LiveBall } from "@krikbuzz/shared";
+import type { ScorecardInnings } from "@/lib/scorecard";
 
 type MatchDetailResponse = {
-  match: MatchesResponse["matches"][number];
+  match: MatchesResponse["matches"][number] & { innings: ScorecardInnings[] };
 };
 
 interface MatchDetailPageProps {
@@ -19,6 +20,7 @@ async function MatchData({ params }: MatchDetailPageProps) {
   const { matchId } = await params;
   let response: MatchDetailResponse;
   let messages: ChatMessage[];
+  let deliveries: LiveBall[];
 
   try {
     const [matchResponse, chatResponse] = await Promise.all([
@@ -27,6 +29,12 @@ async function MatchData({ params }: MatchDetailPageProps) {
     ]);
     response = matchResponse;
     messages = chatResponse.messages;
+    const ballsResponse = await api<{ balls: LiveBall[] }>(
+      `/matches/${encodeURIComponent(matchId)}/balls?since=0&cycle=${response.match.cycle}`,
+      {},
+      false,
+    );
+    deliveries = ballsResponse.balls;
   } catch (error) {
     if (error instanceof ApiFailure && (error.status === 404 || error.status === 422)) {
       notFound();
@@ -45,11 +53,23 @@ async function MatchData({ params }: MatchDetailPageProps) {
     awayTeamId: response.match.awayTeamId,
     battingFirstTeamId: response.match.battingFirstTeamId,
   };
+  const teamNames = {
+    [response.match.homeTeamId]: response.match.homeTeam.name,
+    [response.match.awayTeamId]: response.match.awayTeam.name,
+  };
 
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
       <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-        <LiveMatchCard initialMatch={match} stream={stream} websocketUrl={getApiWebSocketUrl()} />
+        <LiveMatchCard
+          initialMatch={match}
+          stream={stream}
+          websocketUrl={getApiWebSocketUrl()}
+          initialInnings={response.match.innings}
+          initialDeliveries={deliveries}
+          teamNames={teamNames}
+          matchStatus={response.match.status}
+        />
         <MatchChatPanel
           matchId={matchId}
           since={response.match.lastSeq}
