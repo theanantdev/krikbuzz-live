@@ -98,12 +98,64 @@ pnpm --filter @krikbuzz/api dev
 pnpm --filter @krikbuzz/web dev
 ```
 
+## Run the entire project with Docker
+
+Docker Compose builds and runs the web app, API, database, and Redis. It applies
+database migrations before starting the API. One `docker compose up` builds
+both app Dockerfiles; you do not need to build or start them separately.
+
+1. If you do not already have an API environment file, create it and set a
+   secure JWT secret:
+
+   ```sh
+   cp apps/api/.env.example apps/api/.env
+   openssl rand -hex 32
+   ```
+
+   Paste the generated 64-character hexadecimal value into
+   `apps/api/.env` as `JWT_SECRET`. Compose reads this file for both the
+   migration and API containers, and overrides its localhost database/Redis
+   URLs with Docker service addresses. Configure `LLM_API_KEY` there if you
+   want model-backed features and moderation. The root `.env` is optional; copy
+   [.env.example](.env.example) to customize published ports or database
+   settings. The example database credentials are for local development only.
+
+2. Build and start all services:
+
+   ```sh
+   docker compose up --build -d
+   ```
+
+3. Check startup and open the app:
+
+   ```sh
+   docker compose ps
+   docker compose logs -f api web
+   ```
+
+   The web app is at [http://localhost:3000](http://localhost:3000), and the
+   API health check is at
+   [http://localhost:8080/api/health](http://localhost:8080/api/health).
+
+Stop the stack with `docker compose down`; PostgreSQL data remains in its
+Compose volume. To use a deployed API, set `NEXT_PUBLIC_API_BASE_URL` to the
+browser-accessible API origin and `API_BASE_URL` to the origin reachable from
+the web container. `NEXT_PUBLIC_API_BASE_URL` is embedded in the web build, so
+rebuild the web image after changing it.
+
+The published ports default to `3000` (web), `8080` (API), `5432` (PostgreSQL),
+and `6379` (Redis). If a port is already in use, change the corresponding
+`*_HOST_PORT` value in `.env`; `pnpm db:up` continues to start only PostgreSQL
+and Redis.
+
 ## Useful commands
 
 | Command                             | Purpose                                  |
 | ----------------------------------- | ---------------------------------------- |
 | `pnpm db:up`                        | Start local PostgreSQL and Redis         |
 | `pnpm db:down`                      | Stop the Compose services                |
+| `docker compose up --build -d`      | Build and start the full Docker stack    |
+| `docker compose down`               | Stop the Docker stack                    |
 | `pnpm db:migrate`                   | Apply Drizzle migrations                 |
 | `pnpm db:generate`                  | Generate a migration from schema changes |
 | `pnpm test`                         | Run API tests                            |

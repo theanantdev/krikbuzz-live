@@ -30,6 +30,22 @@ The Next.js server fetches initial match, scorecard, chat, and summary snapshots
 Browser clients then receive live balls and auxiliary events over WebSockets;
 they do not poll the match API for live updates.
 
+## Container deployment
+
+`compose.yml` defines PostgreSQL, Redis, a one-shot migration service, the API,
+and the web app. Migrations wait for PostgreSQL to become healthy; the API waits
+for migrations to succeed and Redis to become healthy; the web app waits for
+the API health check. Host ports can be changed with the `*_HOST_PORT`
+variables in the optional root `.env` file, using [.env.example](.env.example)
+as the template. Both API containers load `apps/api/.env`; Compose overrides
+the database and Redis URLs so they resolve to the PostgreSQL and Redis
+services, not `localhost`.
+
+The web container uses `API_BASE_URL` to reach the API over the Compose network.
+`NEXT_PUBLIC_API_BASE_URL` is compiled into browser code for its WebSocket
+connection, so it must use a browser-reachable API address and the web image
+must be rebuilt when that address changes.
+
 ## Runtime components
 
 ### Web app
