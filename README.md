@@ -148,6 +148,25 @@ and `6379` (Redis). If a port is already in use, change the corresponding
 `*_HOST_PORT` value in `.env`; `pnpm db:up` continues to start only PostgreSQL
 and Redis.
 
+## Deploy on Render
+
+Use the repository's [render.yaml](render.yaml) as a Render Blueprint. It
+defines the API, web app, PostgreSQL, and Redis services and pins Node.js and
+pnpm versions. The root [.node-version](.node-version) also pins Node for
+services that are not yet Blueprint-managed. After syncing the Blueprint, set
+the prompted values:
+
+- API `ALLOWED_ORIGINS`: the deployed web origin, such as
+  `https://krikbuzz-web.onrender.com`.
+- Web `API_BASE_URL` and `NEXT_PUBLIC_API_BASE_URL`: the deployed API origin,
+  such as `https://krikbuzz-api.onrender.com`. Set the public URL before the
+  web build because it is embedded in browser code.
+- API `LLM_API_KEY`: optional; required for model-backed moderation.
+
+If a Render build log still says it is running the command `pnpm` by itself,
+the service has not applied the Blueprint's build command. Sync the Blueprint
+or update that service's Build Command from `render.yaml`.
+
 ## Useful commands
 
 | Command                             | Purpose                                  |
