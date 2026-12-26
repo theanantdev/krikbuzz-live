@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import AdminMatchDashboard from "@/components/admin/admin-match-dashboard";
 import { ApiFailure, api } from "@/lib/api.server";
+import { getApiWebSocketUrl } from "@/lib/api-config";
 import type { AdminBall, AdminMatch } from "@/lib/admin-match-types";
 
 interface PageProps {
@@ -28,7 +29,14 @@ async function MatchData({ params }: PageProps) {
     throw error;
   }
 
-  return <AdminMatchDashboard key={matchId} match={match} balls={balls} />;
+  return (
+    <AdminMatchDashboard
+      key={matchId}
+      match={match}
+      balls={balls}
+      websocketUrl={getApiWebSocketUrl()}
+    />
+  );
 }
 
 export default async function AdminMatchPage({ params }: PageProps) {

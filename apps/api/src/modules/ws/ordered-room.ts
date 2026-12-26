@@ -14,6 +14,7 @@ type ReadPage<T> = (matchId: string, since: number, limit: number) => Promise<T[
 export class OrderedRoom<T extends SequencedEvent> {
   private readonly peers = new Set<Peer>();
   private repairing: Promise<void> | null = null;
+  private repairRequested = false;
 
   constructor(
     readonly matchId: string,
@@ -88,8 +89,16 @@ export class OrderedRoom<T extends SequencedEvent> {
   }
 
   repair() {
-    if (this.repairing) return this.repairing;
-    this.repairing = this.reconcile()
+    if (this.repairing) {
+      this.repairRequested = true;
+      return this.repairing;
+    }
+    this.repairing = (async () => {
+      do {
+        this.repairRequested = false;
+        await this.reconcile();
+      } while (this.repairRequested);
+    })()
       .catch(this.report)
       .finally(() => {
         this.repairing = null;

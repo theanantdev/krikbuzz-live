@@ -3,6 +3,9 @@ import { EventEmitter } from "node:events";
 import { and, asc, desc, eq, gt, lte, or, sql } from "drizzle-orm";
 import { predictions } from "../predictions/prediction.schema";
 import { isNull } from "drizzle-orm";
+import { settleOver } from "../predictions/prediction.service";
+import { aiJobs } from "../ai/ai.schema";
+import { publishAux } from "../ws/aux-events";
 import { getTeam, randomTeams } from "../teams/team.catalog";
 import { applyBall, initialInnings, randomOutcome, scoreboard, type Outcome } from "./match.engine";
 import {
@@ -255,8 +258,9 @@ function matchResultForChase(
 
 /** All writers (scheduler and admin) take the same match row lock. */
 export async function deliverBall(id: string, manual = false, explicitOutcome?: Outcome) {
-  const row = await db.transaction(async (tx) => {
+  const committed = await db.transaction(async (tx) => {
     let match = await lockMatch(tx, id);
+    const previousStatus = match.status;
     const now = Date.now();
     if (match.status === "scheduled") {
       if (!manual && match.scheduledAt.getTime() > now) return null;
@@ -337,6 +341,18 @@ export async function deliverBall(id: string, manual = false, explicitOutcome?: 
       })
       .returning();
     if (!stored) throw new Error("Unable to store delivery");
+    await settleOver(tx, stored);
+    await tx.insert(aiJobs).values({
+      kind: "commentary",
+      matchId: id,
+      ballId: stored.id,
+    });
+    if (stored.inningsEnded)
+      await tx.insert(aiJobs).values({
+        kind: "summary",
+        matchId: id,
+        ballId: stored.id,
+      });
 
     await tx
       .update(matches)
@@ -349,8 +365,12 @@ export async function deliverBall(id: string, manual = false, explicitOutcome?: 
         nextBallAt: result && match.id !== DEMO ? null : later(match.ballDurationMs),
       })
       .where(eq(matches.id, id));
-    return stored;
+    const status: Match["status"] = result ? "completed" : "live";
+    return { row: stored, status, statusChanged: previousStatus !== status };
   });
+  const row = committed?.row;
+  if (committed?.statusChanged)
+    publishAux({ type: "match-status", matchId: id, status: committed.status });
   // Publication is AFTER commit. Persisted replay remains available if a subscriber fails.
   if (row) {
     const event = ballEvent(row);

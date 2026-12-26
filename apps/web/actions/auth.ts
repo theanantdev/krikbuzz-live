@@ -24,8 +24,8 @@ async function authenticate(mode: "login" | "register", formData: FormData): Pro
 
   if (!password) {
     errors.password = "Password is required.";
-  } else if (mode === "register" && password.length < 8) {
-    errors.password = "Password must contain at least 8 characters.";
+  } else if (mode === "register" && password.length < 15) {
+    errors.password = "Password must contain at least 15 characters.";
   }
 
   if (Object.keys(errors).length) {
@@ -51,20 +51,14 @@ async function authenticate(mode: "login" | "register", formData: FormData): Pro
       false,
     );
 
-    if (
-      !result?.success ||
-      typeof result.data?.accessToken !== "string" ||
-      !result.data.accessToken ||
-      !Number.isFinite(result.data.expiresIn) ||
-      result.data.expiresIn <= 0
-    ) {
+    if (!result?.token || typeof result.token !== "string" || !result.user) {
       return {
         success: false,
-        message: result?.message || "Authentication failed.",
+        message: "Authentication failed.",
       };
     }
 
-    await createSession(result.data.accessToken, result.data.expiresIn);
+    await createSession(result.token, 900);
   } catch (error) {
     return {
       success: false,

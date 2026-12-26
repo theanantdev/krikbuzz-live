@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import {
   IconArrowLeft,
@@ -12,11 +12,8 @@ import {
   IconSettings,
   IconStopwatch,
 } from "@tabler/icons-react";
-import {
-  controlAdminMatch,
-  getAdminMatchUpdates,
-  simulateAdminDelivery,
-} from "@/actions/admin-matches";
+import { controlAdminMatch, simulateAdminDelivery } from "@/actions/admin-matches";
+import { useMatchEvents } from "@/lib/use-match-events";
 import {
   ballOutcomes,
   type AdminBall,
@@ -29,6 +26,7 @@ import MatchActionModal, { type MatchAction } from "./match-action-modal";
 interface Props {
   match: AdminMatch;
   balls: AdminBall[];
+  websocketUrl: string;
 }
 
 const buttonClass =
@@ -50,15 +48,20 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export default function AdminMatchDashboard({ match: initialMatch, balls: initialBalls }: Props) {
+export default function AdminMatchDashboard({
+  match: initialMatch,
+  balls: initialBalls,
+  websocketUrl,
+}: Props) {
   const [match, setMatch] = useState(initialMatch);
   const [balls, setBalls] = useState(initialBalls);
-  const [lastSeq, setLastSeq] = useState(initialMatch.lastSeq);
   const [selectedOutcome, setSelectedOutcome] = useState<BallOutcome>("dot");
   const [duration, setDuration] = useState(initialMatch.ballDurationMs);
   const [action, setAction] = useState<MatchAction | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [feedback, setFeedback] = useState<{ success: boolean; message: string } | null>(null);
+  const cursor = useRef(initialMatch.lastSeq);
+  const pendingCommentary = useRef(new Map<number, string>());
 
   const isTerminal = terminalStatuses.has(match.status);
   const currentInning = match.innings.find((inning) => inning.number === match.currentInnings);
@@ -70,62 +73,98 @@ export default function AdminMatchDashboard({ match: initialMatch, balls: initia
     timeStyle: "short",
   }).format(new Date(match.scheduledAt));
 
-  const applyUpdates = useCallback((updatedMatch: AdminMatch, updatedBalls: AdminBall[]) => {
-    setMatch(updatedMatch);
-    setBalls((current) => {
-      const bySeq = new Map(current.map((ball) => [ball.seq, ball]));
-      for (const ball of updatedBalls) bySeq.set(ball.seq, ball);
-      return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-30);
-    });
-    setLastSeq((current) =>
-      Math.max(current, updatedMatch.lastSeq, ...updatedBalls.map((ball) => ball.seq)),
+  const onBall = useCallback((ball: import("@krikbuzz/shared").LiveBall) => {
+    const commentary = pendingCommentary.current.get(ball.seq);
+    pendingCommentary.current.delete(ball.seq);
+    const adminBall: AdminBall = { ...ball, commentary: commentary ?? ball.commentary };
+    cursor.current = ball.seq;
+    setBalls((current) =>
+      [...current.filter((entry) => entry.seq !== adminBall.seq), adminBall]
+        .sort((a, b) => a.seq - b.seq)
+        .slice(-30),
     );
-    setDuration(updatedMatch.ballDurationMs);
+    setMatch((current) => {
+      const currentEntry = current.innings.find((entry) => entry.number === ball.innings);
+      const battingTeamId =
+        ball.innings === 1
+          ? current.battingFirstTeamId
+          : current.battingFirstTeamId === current.homeTeamId
+            ? current.awayTeamId
+            : current.homeTeamId;
+      const bowlingTeamId =
+        battingTeamId === current.homeTeamId ? current.awayTeamId : current.homeTeamId;
+      const currentEntryData = {
+        number: ball.innings,
+        battingTeamId: currentEntry?.battingTeamId ?? battingTeamId,
+        bowlingTeamId: currentEntry?.bowlingTeamId ?? bowlingTeamId,
+        scoreboard: ball.scoreboard,
+        complete: ball.inningsEnded,
+      };
+      let innings = [
+        ...current.innings.filter((entry) => entry.number !== ball.innings),
+        currentEntryData,
+      ].sort((a, b) => a.number - b.number);
+      let currentInnings = ball.innings;
+      let scoreboard = ball.scoreboard;
+      if (ball.inningsEnded && ball.innings === 1) {
+        currentInnings = 2;
+        scoreboard = {
+          runs: 0,
+          wickets: 0,
+          legalBalls: 0,
+          overs: "0.0",
+          runRate: 0,
+          target: ball.scoreboard.runs + 1,
+          freeHit: false,
+        };
+        const nextEntry = innings.find((entry) => entry.number === 2);
+        if (!nextEntry) {
+          innings = [
+            ...innings,
+            {
+              number: 2,
+              battingTeamId: bowlingTeamId,
+              bowlingTeamId: battingTeamId,
+              scoreboard,
+              complete: false,
+            },
+          ];
+        }
+      }
+      return {
+        ...current,
+        lastSeq: ball.seq,
+        currentInnings,
+        scoreboard,
+        innings,
+        status: ball.matchResult ? "completed" : "live",
+        result: ball.matchResult ?? current.result,
+      };
+    });
   }, []);
 
-  async function refreshSnapshot() {
-    const result = await getAdminMatchUpdates(match.id, lastSeq);
-    if (!result.success) {
-      setFeedback({ success: false, message: result.message });
-      return;
-    }
-
-    applyUpdates(result.match, result.balls);
-  }
-
-  useEffect(() => {
-    let active = true;
-    let refreshing = false;
-
-    async function poll() {
-      if (refreshing) return;
-      refreshing = true;
-      try {
-        const result = await getAdminMatchUpdates(initialMatch.id, lastSeq);
-        if (!active) return;
-        if (result.success) {
-          applyUpdates(result.match, result.balls);
-        } else {
-          setFeedback({ success: false, message: result.message });
-        }
-      } catch (error) {
-        if (active) {
-          setFeedback({
-            success: false,
-            message: getErrorMessage(error, "Could not refresh match data."),
-          });
-        }
-      } finally {
-        refreshing = false;
+  const onAux = useCallback((event: import("@krikbuzz/shared").AuxEvent) => {
+    if (event.type === "match-status") {
+      setMatch((current) => ({ ...current, status: event.status }));
+    } else if (event.type === "commentary") {
+      if (event.seq > cursor.current) {
+        pendingCommentary.current.set(event.seq, event.commentary);
+      } else {
+        setBalls((current) =>
+          current.map((ball) =>
+            ball.seq === event.seq ? { ...ball, commentary: event.commentary } : ball,
+          ),
+        );
       }
     }
+  }, []);
 
-    const timer = window.setInterval(() => void poll(), 2500);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [applyUpdates, initialMatch.id, lastSeq]);
+  useMatchEvents(
+    [{ matchId: initialMatch.id, since: initialMatch.lastSeq }],
+    websocketUrl,
+    onBall,
+    onAux,
+  );
 
   async function runControl(input: MatchControlInput) {
     setIsPending(true);
@@ -133,7 +172,9 @@ export default function AdminMatchDashboard({ match: initialMatch, balls: initia
     try {
       const result = await controlAdminMatch(match.id, input);
       setFeedback({ success: result.success, message: result.message });
-      if (result.success) await refreshSnapshot();
+      if (result.success && input.action === "set-duration") {
+        setMatch((current) => ({ ...current, ballDurationMs: input.ballDurationMs }));
+      }
     } catch (error) {
       setFeedback({ success: false, message: getErrorMessage(error, "The match action failed.") });
     } finally {
@@ -147,7 +188,6 @@ export default function AdminMatchDashboard({ match: initialMatch, balls: initia
     try {
       const result = await simulateAdminDelivery(match.id, selectedOutcome);
       setFeedback({ success: result.success, message: result.message });
-      if (result.success) await refreshSnapshot();
     } catch (error) {
       setFeedback({
         success: false,

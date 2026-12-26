@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import MatchList from "@/components/matches/match-list";
-import MatchRefresh from "@/components/matches/match-refresh";
+import LiveMatchList from "@/components/matches/live-match-list";
 import ScheduleMatchForm from "@/components/admin/schedule-match-form";
 import { mapApiMatches, type MatchesResponse } from "@/actions/matches";
 import { api } from "@/lib/api.server";
 import { groupMatches } from "@/lib/group-matches";
 import type { TeamOption } from "@/lib/admin-match-types";
+import { getApiWebSocketUrl } from "@/lib/api-config";
 
 async function MatchesData() {
   const [matchesResponse, teamsResponse] = await Promise.all([
@@ -19,9 +19,12 @@ async function MatchesData() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <ScheduleMatchForm teams={teams} />
-      <MatchRefresh>
-        <MatchList groups={sortedGroups} detailBasePath="/admin" />
-      </MatchRefresh>
+      <LiveMatchList
+        groups={sortedGroups}
+        records={records}
+        websocketUrl={getApiWebSocketUrl()}
+        detailBasePath="/admin"
+      />
     </div>
   );
 }

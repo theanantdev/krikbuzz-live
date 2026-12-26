@@ -1,9 +1,8 @@
 import { and, eq, isNull, lte, asc, sql, desc } from "drizzle-orm";
-import { db } from "../../config/postgre.sql";
+import { db } from "../../config/postgresdb.config";
 import { balls } from "../matches/match.schema";
 import { aiJobs, summaries } from "./ai.schema";
 import { selectCommentary, selectSummary } from "./commentary";
-import { notifyWicket } from "../push/push.service";
 import { publishAux } from "../ws/aux-events";
 import type { AuxEvent } from "@krikbuzz/shared";
 
@@ -86,7 +85,7 @@ async function runJob(job: typeof aiJobs.$inferSelect) {
         innings: ball.innings,
         ...answer,
       };
-    } else if (job.kind === "push") await notifyWicket(ball);
+    }
     await db.update(aiJobs).set({ doneAt: new Date() }).where(eq(aiJobs.id, job.id));
     if (event) publishAux(event);
   } catch (e) {

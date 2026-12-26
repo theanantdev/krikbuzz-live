@@ -1,18 +1,16 @@
 import { Suspense } from "react";
-import MatchList from "@/components/matches/match-list";
-import MatchRefresh from "@/components/matches/match-refresh";
+import LiveMatchList from "@/components/matches/live-match-list";
 import { mapApiMatches, type MatchesResponse } from "@/actions/matches";
 import { api } from "@/lib/api.server";
 import { groupMatches } from "@/lib/group-matches";
+import { getApiWebSocketUrl } from "@/lib/api-config";
 
 async function MatchesData() {
   const { matches: records } = await api<MatchesResponse>("/matches", {}, false);
   const sortedGroups = groupMatches(mapApiMatches(records));
 
   return (
-    <MatchRefresh>
-      <MatchList groups={sortedGroups} />
-    </MatchRefresh>
+    <LiveMatchList groups={sortedGroups} records={records} websocketUrl={getApiWebSocketUrl()} />
   );
 }
 

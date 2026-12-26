@@ -2,12 +2,14 @@ import type { Match } from "@krikbuzz/shared";
 
 type ApiMatchStatus = "scheduled" | "live" | "paused" | "completed" | "abandoned";
 
-interface ApiMatchRecord {
+export interface ApiMatchRecord {
   id: string;
   homeTeamId: string;
   awayTeamId: string;
   battingFirstTeamId: string;
   currentInnings: number;
+  lastSeq: number;
+  cycle: number;
   status: ApiMatchStatus;
   scheduledAt: string;
   result: {

@@ -4,6 +4,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import type { LiveBall, AuxEvent } from "@krikbuzz/shared";
 import { OrderedRoom, type Peer } from "./ordered-room";
 import { getLastSeq, readBallPage } from "./replay.repository";
+import { listChat } from "../chat/chat.service";
 
 type Options = {
   allowedOrigins: string[];
@@ -108,6 +109,13 @@ export function createMatchHub(server: Server, options: Options) {
         const targets = auxRooms.get(matchId) ?? new Set<WebSocket>();
         targets.add(ws);
         auxRooms.set(matchId, targets);
+        const messages = await listChat(matchId);
+        for (const message of messages) {
+          if (!peer.send(JSON.stringify({ type: "chat", matchId, message }))) {
+            peer.close(1013, "Slow connection; reconnect");
+            return;
+          }
+        }
       }
       room = rooms.get(matchId);
       if (!room) {

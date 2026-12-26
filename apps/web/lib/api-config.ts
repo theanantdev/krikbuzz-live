@@ -5,3 +5,10 @@ export function getApiBaseUrl() {
     .replace(/\/+$/, "")
     .replace(/\/api$/, "");
 }
+
+export function getApiWebSocketUrl() {
+  const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? getApiBaseUrl())
+    .replace(/\/+$/, "")
+    .replace(/\/api$/, "");
+  return baseUrl.replace(/^http:/, "ws:").replace(/^https:/, "wss:");
+}

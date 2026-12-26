@@ -1,44 +1,10 @@
 "use server";
 
 import { api, ApiFailure } from "@/lib/api.server";
-import type {
-  AdminBall,
-  AdminMatch,
-  BallOutcome,
-  MatchControlInput,
-  ScheduleMatchInput,
-} from "@/lib/admin-match-types";
-
-export type MatchUpdatesResult =
-  { success: true; match: AdminMatch; balls: AdminBall[] } | { success: false; message: string };
+import type { BallOutcome, MatchControlInput, ScheduleMatchInput } from "@/lib/admin-match-types";
 
 export type MatchMutationResult =
   { success: true; message: string; matchId?: string } | { success: false; message: string };
-
-export async function getAdminMatchUpdates(
-  matchId: string,
-  since: number,
-): Promise<MatchUpdatesResult> {
-  try {
-    const encodedId = encodeURIComponent(matchId);
-    const [matchResponse, ballsResponse] = await Promise.all([
-      api<{ match: AdminMatch }>(`/matches/${encodedId}`),
-      api<{ balls: AdminBall[] }>(`/matches/${encodedId}/balls?since=${since}`),
-    ]);
-
-    return {
-      success: true,
-      match: matchResponse.match,
-      balls: ballsResponse.balls,
-    };
-  } catch (error) {
-    if (error instanceof ApiFailure) {
-      return { success: false, message: error.message };
-    }
-
-    throw error;
-  }
-}
 
 async function postMatchCommand(path: string, body: unknown): Promise<MatchMutationResult> {
   try {

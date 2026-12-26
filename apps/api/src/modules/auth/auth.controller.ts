@@ -27,17 +27,7 @@ export const signup: RequestHandler = async (req, res) => {
 
   const accessToken = await generateToken(user.id);
 
-  return res.status(201).json(
-    authSuccessSchema.parse({
-      success: true,
-      message: "Registration successful",
-      data: {
-        user,
-        accessToken,
-        expiresIn: 900,
-      },
-    }),
-  );
+  return res.status(201).json(authSuccessSchema.parse({ user, token: accessToken }));
 };
 
 export const login: RequestHandler = async (req, res) => {
@@ -51,23 +41,9 @@ export const login: RequestHandler = async (req, res) => {
 
   const accessToken = await generateToken(user.id);
 
-  return res.status(200).json(
-    authSuccessSchema.parse({
-      success: true,
-      message: "Login successful",
-      data: {
-        user,
-        accessToken,
-        expiresIn: 900,
-      },
-    }),
-  );
+  return res.status(200).json(authSuccessSchema.parse({ user, token: accessToken }));
 };
 
 export const me: RequestHandler = (_req, res) => {
-  return res.status(200).json({
-    success: true,
-    message: "User retrieved successfully",
-    data: publicUserSchema.parse(res.locals.user),
-  });
+  return res.status(200).json({ user: publicUserSchema.parse(res.locals.user) });
 };

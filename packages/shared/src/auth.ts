@@ -2,11 +2,11 @@ import { z } from "zod";
 export const signupSchema = z.strictObject({
   email: z.string().trim().toLowerCase().email().max(255),
   name: z.string().trim().min(2).max(100),
-  password: z.string().min(5).max(128),
+  password: z.string().min(15).max(128),
 });
 export const loginSchema = z.strictObject({
   email: z.string().trim().toLowerCase().email().max(255),
-  password: z.string().min(5).max(128),
+  password: z.string().min(1).max(128),
 });
 export const publicUserSchema = z.object({
   id: z.string().uuid(),
@@ -15,18 +15,11 @@ export const publicUserSchema = z.object({
   role: z.enum(["fan", "admin"]),
 });
 export const authSuccessSchema = z.object({
-  success: z.literal(true),
-  message: z.string(),
-  data: z.object({
-    user: publicUserSchema,
-    accessToken: z.string(),
-    expiresIn: z.number().int().positive(),
-  }),
+  token: z.string(),
+  user: publicUserSchema,
 });
 export const currentUserResponseSchema = z.object({
-  success: z.literal(true),
-  message: z.string(),
-  data: publicUserSchema,
+  user: publicUserSchema,
 });
 export const apiErrorSchema = z.object({
   success: z.literal(false),
@@ -42,13 +35,8 @@ export interface User {
 }
 
 export interface AuthResponse {
-  success: boolean;
-  message: string;
-  data: {
-    user: User;
-    accessToken: string;
-    expiresIn: number;
-  };
+  token: string;
+  user: User;
 }
 
 export interface AuthState {

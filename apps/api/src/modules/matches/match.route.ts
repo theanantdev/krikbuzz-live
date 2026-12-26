@@ -3,6 +3,14 @@ import { requireAuth, requireAdmin } from "../../middleware/auth";
 import { sendError } from "../../lib/response";
 import { teams } from "../teams/team.catalog";
 import { controlSchema, scheduleSchema, simulateSchema, sinceSchema } from "./match.validation";
+import { askSchema, chatSchema, predictionSchema, type PublicUser } from "@krikbuzz/shared";
+import { answerQuestion } from "../ai/grounded";
+import { listChat, postChat } from "../chat/chat.service";
+import { leaderboard, myPredictions, placePrediction } from "../predictions/prediction.service";
+import { summaries } from "../ai/ai.schema";
+import { db } from "../../config/postgresdb.config";
+import { asc, eq } from "drizzle-orm";
+import { publishAux } from "../ws/aux-events";
 import {
   controlMatch,
   deliverBall,
@@ -44,7 +52,7 @@ function parse<T>(schema: ZodType<T>, value: unknown): T {
   return parsed.data;
 }
 function id(value: unknown): string {
-  if (typeof value !== "string" || !/^[a-zA-Z0-9-]{1,64}$/.test(value))
+  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(value))
     throw new MatchError(422, "VALIDATION_ERROR", "Invalid match id");
   return value;
 }
@@ -59,6 +67,74 @@ matchRouter.get(
   endpoint(async (req, res) => {
     const since = parse(sinceSchema, req.query.since ?? "0");
     res.json({ balls: await getBalls(id(req.params.id), since) });
+  }),
+);
+matchRouter.get(
+  "/:id/leaderboard",
+  endpoint(async (req, res) => {
+    res.json({ leaderboard: await leaderboard(id(req.params.id)) });
+  }),
+);
+matchRouter.post(
+  "/:id/predictions",
+  requireAuth,
+  endpoint(async (req, res) => {
+    const user = res.locals.user as PublicUser;
+    const prediction = await placePrediction(
+      user.id,
+      id(req.params.id),
+      parse(predictionSchema, req.body),
+    );
+    res.status(201).json({ prediction });
+  }),
+);
+matchRouter.get(
+  "/:id/predictions/me",
+  requireAuth,
+  endpoint(async (req, res) => {
+    const user = res.locals.user as PublicUser;
+    const matchId = id(req.params.id);
+    await getMatch(matchId);
+    res.json({ predictions: await myPredictions(matchId, user.id) });
+  }),
+);
+matchRouter.get(
+  "/:id/chat",
+  endpoint(async (req, res) => {
+    const matchId = id(req.params.id);
+    await getMatch(matchId);
+    res.json({ messages: await listChat(matchId) });
+  }),
+);
+matchRouter.post(
+  "/:id/chat",
+  requireAuth,
+  endpoint(async (req, res) => {
+    const user = res.locals.user as PublicUser;
+    const { text } = parse(chatSchema, req.body);
+    const message = await postChat(id(req.params.id), user, text);
+    res.status(201).json({ message });
+  }),
+);
+matchRouter.post(
+  "/:id/ask",
+  endpoint(async (req, res) => {
+    const { question } = parse(askSchema, req.body);
+    const answer = await answerQuestion(id(req.params.id), question);
+    res.json({ answer });
+  }),
+);
+matchRouter.get(
+  "/:id/summaries",
+  endpoint(async (req, res) => {
+    const matchId = id(req.params.id);
+    await getMatch(matchId);
+    const rows = await db
+      .select()
+      .from(summaries)
+      .where(eq(summaries.matchId, matchId))
+      .orderBy(asc(summaries.cycle), asc(summaries.innings));
+    res.json({ summaries: rows });
   }),
 );
 matchRouter.get(
@@ -81,7 +157,9 @@ matchRouter.post(
   requireAuth,
   requireAdmin,
   endpoint(async (req, res) => {
-    const match = await controlMatch(id(req.params.id), parse(controlSchema, req.body));
+    const matchId = id(req.params.id);
+    const match = await controlMatch(matchId, parse(controlSchema, req.body));
+    publishAux({ type: "match-status", matchId, status: match.status });
     res.json({ success: true, message: "Match updated", data: match });
   }),
 );
