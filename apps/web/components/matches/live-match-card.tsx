@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { AuxEvent, LiveBall, LiveScoreboard, Match } from "@krikbuzz/shared";
 import type { MatchStreamInfo } from "@/lib/live-match";
 import { applyLiveBall, applyMatchStatus } from "@/lib/live-match";
+import LiveBallStrip from "./live-ball-strip";
 import MatchScorecard from "./match-scorecard";
 import type { ScorecardInnings } from "@/lib/scorecard";
 import { useMatchEvents } from "@/lib/use-match-events";
@@ -184,6 +185,12 @@ export default function LiveMatchCard({
   return (
     <div>
       <MatchCard match={match} detailBasePath={null} />
+      <LiveBallStrip
+        deliveries={deliveries}
+        innings={innings}
+        currentInnings={match.currentInnings ?? 1}
+        teamNames={teamNames}
+      />
       <MatchScorecard
         innings={innings}
         deliveries={deliveries}
