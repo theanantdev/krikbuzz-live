@@ -60,7 +60,7 @@ async function MatchData({ params }: MatchDetailPageProps) {
 
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <section className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-5 px-4 pb-[320px] pt-3 sm:px-6 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:gap-6 lg:pb-8">
         <LiveMatchCard
           initialMatch={match}
           stream={stream}

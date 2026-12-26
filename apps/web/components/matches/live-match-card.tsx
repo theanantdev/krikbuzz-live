@@ -184,13 +184,17 @@ export default function LiveMatchCard({
 
   return (
     <div>
-      <MatchCard match={match} detailBasePath={null} />
-      <LiveBallStrip
-        deliveries={deliveries}
-        innings={innings}
-        currentInnings={match.currentInnings ?? 1}
-        teamNames={teamNames}
-      />
+      <div className="sticky top-[88px] z-30 -mx-4 bg-slate-50 px-4 pb-2 pt-1 dark:bg-zinc-950 sm:top-[92px] sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
+        <MatchCard match={match} detailBasePath={null} />
+      </div>
+      <div className="pt-3">
+        <LiveBallStrip
+          deliveries={deliveries}
+          innings={innings}
+          currentInnings={match.currentInnings ?? 1}
+          teamNames={teamNames}
+        />
+      </div>
       <MatchScorecard
         innings={innings}
         deliveries={deliveries}
